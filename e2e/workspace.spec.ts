@@ -10,12 +10,15 @@ test.describe("워크스페이스", () => {
   test("각본 데모: 1차 검증 실패 → 수정 → 통과", async ({ page }) => {
     await page.getByRole("button", { name: "각본 재생" }).click();
     const timeline = page.getByTestId("timeline");
-    await expect(timeline).toContainText("1차 제출 — 검증 실패", { timeout: 15_000 });
-    await expect(page.getByTestId("verdict")).toContainText("수정 후 검증 통과 (2회 시도)", { timeout: 15_000 });
-    await expect(timeline).toContainText("2차 제출 — 검증 통과");
+    await expect(timeline).toContainText("1차 답 — 검산 실패", { timeout: 15_000 });
+    await expect(page.getByTestId("verdict")).toContainText("오류를 찾아 고친 뒤 검산 통과 (2회 시도)", { timeout: 15_000 });
+    await expect(timeline).toContainText("2차 답 — 검산 통과");
     // 8개 지점 결과
     await expect(page.getByTestId("result").locator("tbody tr")).toHaveCount(8);
-    await expect(page.getByText("어떻게 계산했나요?")).toBeVisible();
+    await expect(page.getByTestId("checks")).toContainText("항목별 합계 = 전체 합계");
+    // AI에게 보낸 내용: 최종 결과 표는 보내지 않음을 명시
+    await expect(page.getByTestId("ledger")).toContainText("최종 결과 표는 보내지 않습니다");
+    await expect(page.getByTestId("ledger")).toContainText("표 구조");
     await page.screenshot({ path: "test-results/scripted-demo.png", fullPage: true });
   });
 

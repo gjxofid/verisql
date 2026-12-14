@@ -58,7 +58,7 @@ export function checkFanout(result: QueryResult, tables: TableInfo[]): Validatio
 
 export function checkNulls(result: QueryResult): ValidationResult {
   const n = result.rows.length;
-  if (n === 0) return { id: "nulls", ok: true, message: "검사할 행 없음" };
+  if (n === 0) return { id: "nulls", ok: true, message: "검사할 행 없음", skipped: true };
   const bad: string[] = [];
   for (const col of result.columns) {
     const nulls = result.rows.filter((r) => r[col.name] === null).length;
@@ -99,7 +99,7 @@ export function checkRange(result: QueryResult, sub: AnswerSubmission): Validati
 export function checkChart(result: QueryResult, sub: AnswerSubmission): ValidationResult {
   const { chart } = sub;
   const names = new Set(result.columns.map((c) => c.name));
-  if (chart.type === "table") return { id: "chart", ok: true, message: "표로 표시" };
+  if (chart.type === "table") return { id: "chart", ok: true, message: "표로 표시", skipped: true };
   const missing = [chart.x, ...(chart.y ?? [])].filter((c) => !c || !names.has(c));
   if (!chart.x || !chart.y?.length || missing.length) {
     return {
@@ -125,7 +125,7 @@ export async function checkTotal(
   db: Database,
 ): Promise<ValidationResult> {
   if (!sub.measure_column || !sub.total_check_sql) {
-    return { id: "total", ok: true, message: "합계 검사 해당 없음(제출자가 생략)" };
+    return { id: "total", ok: true, message: "합계 검산 생략 (에이전트가 해당 없음으로 판단)", skipped: true };
   }
   const col = sub.measure_column;
   if (!result.columns.some((c) => c.name === col)) {

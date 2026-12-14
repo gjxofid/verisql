@@ -6,7 +6,8 @@ import type { Block, Message } from "@/agent/types";
 export const LIMITS = {
   maxMessages: 40,
   maxBodyBytes: 300_000,
-  maxTextChars: 2_000,
+  // 질문(최대 2,000자) + 지표 기준 블록
+  maxTextChars: 4_000,
   maxOutputTokens: 2_048,
 };
 
