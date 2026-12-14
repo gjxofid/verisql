@@ -77,6 +77,8 @@ export interface ValidationResult {
   id: ValidatorId;
   ok: boolean;
   message: string;
+  /** 이 답에는 해당하지 않아 실제로 검사하지 않음 (통과로 세지만 화면에는 "생략"으로 표시) */
+  skipped?: boolean;
 }
 
 export type ChartType = "bar" | "line" | "scatter" | "table";

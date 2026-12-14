@@ -5,6 +5,7 @@ import { create } from "zustand";
 import { HttpLLM, ScriptedLLM } from "@/agent/llm";
 import { runAgent, withClarification, withQuestion } from "@/agent/loop";
 import type { AgentEvent, AgentOutcome, LLM, Message, TableInfo } from "@/agent/types";
+import { addSessionDefinition, questionWithDefinitions, type Definition } from "@/agent/definitions";
 import { datasetToSql, generateBakeryDataset } from "@/data/demoDataset";
 import { SCRIPTED_DEMO, SCRIPTED_QUESTION } from "@/data/scriptedDemo";
 import type { BrowserDatabase } from "@/db/browser";
@@ -27,8 +28,10 @@ interface WorkspaceState {
   events: AgentEvent[];
   outcome: AgentOutcome | null;
   usage: Usage | null;
-  /** 이어지는 대화 (되묻기 응답, 후속 질문) */
+  /** 이어지는 대화 (되묻기 응답, 후속 질문). AI에게 실제로 보낸 내용의 원본이기도 하다. */
   history: Message[];
+  /** 지표 기준: 조직 기준 + 이번 대화에서 고른 기준 */
+  definitions: Definition[];
   init(): Promise<void>;
   setMode(mode: Mode): void;
   ask(question: string): Promise<void>;
@@ -41,6 +44,8 @@ let dbPromise: Promise<BrowserDatabase> | null = null;
 let controller: AbortController | null = null;
 // 각본 데모는 질문 하나에 대한 응답 묶음이라, 되묻기 이어가기에도 같은 인스턴스를 쓴다
 let activeLLM: LLM | null = null;
+
+const ORG_DEFINITIONS: Definition[] = generateBakeryDataset().definitions.map((d) => ({ ...d, source: "org" }));
 
 async function getDb(): Promise<BrowserDatabase> {
   dbPromise ??= (async () => {
@@ -90,6 +95,7 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
     outcome: null,
     usage: null,
     history: [],
+    definitions: ORG_DEFINITIONS,
 
     async init() {
       if (get().dbStatus !== "idle") return;
@@ -105,29 +111,42 @@ export const useWorkspace = create<WorkspaceState>((set, get) => {
 
     setMode(mode) {
       if (get().running) return;
-      set({ mode, question: mode === "scripted" ? SCRIPTED_QUESTION : "", history: [], events: [], outcome: null });
+      set({
+        mode,
+        question: mode === "scripted" ? SCRIPTED_QUESTION : "",
+        history: [],
+        events: [],
+        outcome: null,
+        usage: null,
+        definitions: ORG_DEFINITIONS,
+      });
     },
 
     async ask(question) {
-      const { mode, running, history } = get();
+      const { mode, running, history, definitions } = get();
       if (running || !question.trim()) return;
       // 각본 데모는 매번 새 대화로 시작한다 (각본이 한 질문 기준이라)
       const base = mode === "scripted" ? [] : history;
       set({ question, events: [] });
       const llm = mode === "scripted" ? new ScriptedLLM(SCRIPTED_DEMO, 700) : new HttpLLM();
-      await execute(withQuestion(base, question), llm);
+      // 각본 데모는 미리 쓴 응답이라 지표 기준을 반영할 수 없으므로 질문만 보낸다
+      const content = mode === "scripted" ? question : questionWithDefinitions(question, definitions);
+      await execute(withQuestion(base, content), llm);
     },
 
     async answerClarification(answer) {
       const { outcome, history, running } = get();
       if (running || outcome?.status !== "clarify" || !activeLLM) return;
-      set((s) => ({ events: [...s.events, { type: "text", text: `사용자 선택: ${answer}` }] }));
+      set((s) => ({
+        events: [...s.events, { type: "text", text: `사용자 선택: ${answer}` }],
+        definitions: addSessionDefinition(s.definitions, outcome.question, answer),
+      }));
       await execute(withClarification(history, outcome.toolUseId, answer), activeLLM);
     },
 
     reset() {
       if (get().running) return;
-      set({ history: [], events: [], outcome: null, usage: null });
+      set({ history: [], events: [], outcome: null, usage: null, definitions: ORG_DEFINITIONS });
     },
 
     stop() {

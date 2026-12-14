@@ -36,6 +36,7 @@ export function Workspace() {
         <aside className="flex flex-col gap-4 border-b border-border p-5 lg:border-r lg:border-b-0">
           <DataStatus />
           <ModeSwitch mode={s.mode} disabled={s.running} onChange={s.setMode} />
+          <Definitions />
           <QuestionForm key={s.mode} />
           <Timeline />
         </aside>
@@ -74,8 +75,41 @@ function DataStatus() {
         </ul>
       )}
       <p className="mt-2 text-xs text-muted">
-        데이터는 이 브라우저 밖으로 나가지 않습니다. LLM에는 스키마와 탐색 결과 일부만 전달됩니다.
+        원본 파일과 최종 결과는 이 브라우저 밖으로 보내지 않습니다. AI에게 보낸 내용은 결과 아래에서 그대로 확인할 수
+        있습니다.
       </p>
+    </section>
+  );
+}
+
+function Definitions() {
+  const { definitions, mode } = useWorkspace();
+  return (
+    <section aria-labelledby="defs-title" className="text-sm">
+      <h2 id="defs-title" className="mb-1 font-medium">
+        지표 기준
+      </h2>
+      <p className="mb-2 text-xs text-muted">
+        {mode === "scripted"
+          ? "각본 데모는 미리 쓴 응답이라 기준을 반영하지 않습니다."
+          : "본사가 정한 기준을 질문마다 AI에게 함께 보내, 누가 물어도 같은 기준으로 계산합니다."}
+      </p>
+      <ul className="flex flex-col gap-1" data-testid="definitions">
+        {definitions.map((d) => (
+          <li key={`${d.source}-${d.term}`} className="flex gap-2 text-xs">
+            <span
+              className={`shrink-0 rounded px-1.5 py-0.5 ${
+                d.source === "org" ? "bg-surface text-foreground" : "border border-accent text-foreground"
+              }`}
+            >
+              {d.source === "org" ? "본사" : "이번 대화"}
+            </span>
+            <span>
+              <strong className="font-medium">{d.term}</strong> <span className="text-muted">{d.meaning}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { CheckCircle2, CircleAlert, Loader2, MessageCircleQuestion, Wrench, XCircle } from "lucide-react";
 import type { AgentEvent } from "@/agent/types";
 import { useWorkspace } from "@/store/workspace";
+import { checkLabel } from "./checkLabels";
 
 const TOOL_LABEL: Record<string, string> = {
   get_schema: "스키마 확인",
@@ -44,8 +45,8 @@ function toSteps(events: AgentEvent[]): Step[] {
       steps.push({
         key: `a${e.index}`,
         icon: e.attempt.passed ? <CheckCircle2 size={15} /> : <XCircle size={15} />,
-        title: `${e.index}차 제출 — ${e.attempt.passed ? "검증 통과" : "검증 실패"}`,
-        detail: e.attempt.passed ? e.attempt.submission.interpretation : failed.map((v) => v.message).join(" "),
+        title: `${e.index}차 답 — ${e.attempt.passed ? "검산 통과" : "검산 실패"}`,
+        detail: e.attempt.passed ? e.attempt.submission.interpretation : failed.map(checkLabel).join(", "),
         tone: e.attempt.passed ? "ok" : "fail",
       });
     }

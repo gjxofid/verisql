@@ -17,6 +17,8 @@ export interface Dataset {
   title: string;
   description: string;
   tables: TableData[];
+  /** 조직(본사)이 정한 지표 기준. 데모에서는 코드로 정의한다. */
+  definitions: { term: string; meaning: string }[];
 }
 
 /** 시드 고정 난수 (mulberry32) */
@@ -114,6 +116,11 @@ export function generateBakeryDataset(seed = 20260101): Dataset {
     id: "bakery",
     title: "구름베이커리 (가상) 2026년 상반기 주문",
     description: "가상의 베이커리 체인 8개 지점의 주문 데이터. 코드로 생성한 가상 데이터입니다.",
+    definitions: [
+      { term: "매출", meaning: "상품 판매액 = order_items의 qty × unit_price 합계. 배달비는 포함하지 않는다." },
+      { term: "환불", meaning: "status가 'refunded'인 주문은 매출·주문 수에서 모두 제외한다." },
+      { term: "기간", meaning: "질문에 기간이 없으면 데이터 전체 기간(2026년 1~6월)." },
+    ],
     tables: [
       {
         name: "stores",
